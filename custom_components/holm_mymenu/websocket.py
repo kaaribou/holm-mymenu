@@ -31,6 +31,7 @@ def _store(hass: HomeAssistant) -> MenuStore:
 
 def _light(store: MenuStore) -> dict:
     snap = store.snapshot()
+    snap["media_token"] = (store.hass.data.get(DOMAIN) or {}).get("media_token")   # photos privées (#20)
     snap["recipes"] = {k: {**{x: v for x, v in r.items() if x != "steps"}, "n_steps": len(r.get("steps") or [])} for k, r in snap["recipes"].items()}
     return snap
 

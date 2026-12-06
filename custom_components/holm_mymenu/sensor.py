@@ -8,7 +8,15 @@ from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_change
 
-from .const import DOMAIN, SIGNAL_UPDATED
+from .const import DOMAIN, MEDIA_PATH, MEDIA_TOKEN_PARAM, SIGNAL_UPDATED
+
+
+def media_url(hass, url):
+    """Adresse d'une photo HOLM avec le jeton de la carte (#20) : l'image de l'entité s'affiche sans en-tête d'authentification."""
+    if not url or not str(url).startswith(MEDIA_PATH) or not hass:
+        return url
+    token = (hass.data.get(DOMAIN) or {}).get("media_token")
+    return f"{url}{'&' if '?' in url else '?'}{MEDIA_TOKEN_PARAM}={token}" if token else url
 
 NAMES = {"midi": "Menu du midi", "soir": "Menu du soir", "next": "Prochain repas"}
 ICONS = {"midi": "mdi:silverware-fork-knife", "soir": "mdi:food-variant", "next": "mdi:clock-outline"}
@@ -51,7 +59,7 @@ class MenuSensor(SensorEntity):
         s = store.slot_summary(day.isoformat(), slot)
         self._attr_native_value = (s["label"] or "Rien de prévu")[:250]
         recipes = [store.data["recipes"].get(e["recipe_id"]) for e in s["entries"] if e["type"] == "recipe"]
-        self._attr_entity_picture = s["image"] or None
+        self._attr_entity_picture = media_url(self.hass, s["image"]) if s["image"] else None
         self._attr_extra_state_attributes = {
             "date": day.isoformat(), "slot": slot,
             "recipes": [{"id": r["id"], "name": r["name"], "total": r.get("total"), "servings": r.get("servings")} for r in recipes if r],

@@ -58,7 +58,13 @@ HOLM My Menu est une intégration **Home Assistant** pensée comme un Mealie en 
 - 🧩 **Capteurs** pour vos automatisations : menu du midi, menu du soir et prochain repas.
 
 
-### 🆕 Nouveautés de la 1.5.0
+### 🆕 Nouveautés de la 1.6.0
+
+- 🔒 **Les photos ne sont plus publiques** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)) : elles étaient rangées dans `www/holm_mymenu/`, donc lisibles par n'importe qui connaissant l'adresse, sans connexion (Spook le signalait). Elles sont maintenant dans le dossier privé `.storage/holm_mymenu_media/` et ne s'affichent qu'aux utilisateurs connectés à Home Assistant. Les photos existantes y sont **déplacées automatiquement** au démarrage, et le dossier `www/holm_mymenu/` est supprimé s'il est vide.
+- 🖱️ **Un clic à côté ne ferme plus un formulaire** ([#21](https://github.com/kaaribou/holm-mymenu/issues/21)) : une fenêtre qui contient des champs (modifier un ingrédient, une recette, un article…) ne se ferme plus quand on clique à côté ; on la ferme avec la croix, Annuler ou Enregistrer. Les fenêtres de consultation (fiche d'une recette…) se ferment toujours d'un clic à côté. Et une sélection de texte relâchée hors de la fenêtre ne la ferme plus.
+- Mise à jour : **redémarrez Home Assistant**, puis rafraîchissez le navigateur (Ctrl+F5).
+
+### Nouveautés de la 1.5.0
 
 - 🙈 **Carte sans planning** ([#16](https://github.com/kaaribou/holm-mymenu/issues/16)) : décochez **Afficher le planning** (`show_planning: false`) si vous n'utilisez que les **Repas à préparer**. L'onglet Semaine devient **À préparer**, et la liste de courses se génère à partir de ces seuls repas. Rien n'est supprimé : recochez l'option pour retrouver votre planning. Voir [Sans planning](#sans-planning-repas-à-préparer-seulement).
 - Mise à jour : **redémarrez Home Assistant**, puis rafraîchissez le navigateur (Ctrl+F5).
@@ -149,7 +155,7 @@ Pour envoyer la liste de courses ou les rappels par e-mail, configurez d'abord l
 ### Notifications natives Home Assistant 
 Pour les notifications sur téléphone, installez l'[**application compagnon Home Assistant**](https://www.home-assistant.io/integrations/mobile_app/) et activez les notifications de l'appareil. Vous pourrez ensuite sélectionner les entités de notification disponibles.
 
-Tout est stocké localement dans Home Assistant (`.storage/holm_mymenu`), et les photos dans `www/holm_mymenu/`. Ce dossier est créé par l'intégration et ses photos sont servies par elle-même : rien à préparer, et elles s'affichent même si le dossier `www` n'existait pas encore.
+Tout est stocké localement dans Home Assistant (`.storage/holm_mymenu`), et les photos dans le dossier privé `.storage/holm_mymenu_media/` (pas dans `www` : elles ne sont pas publiques). Ce dossier est créé par l'intégration et ses photos sont servies par elle-même, à l'adresse `/holm_mymenu_media/…`, seulement aux utilisateurs connectés : la carte les affiche avec un jeton que l'intégration lui remet (renouvelé à chaque redémarrage), les capteurs de repas aussi pour leur image.
 
 ---
 
@@ -503,7 +509,7 @@ C'est l'application Home Assistant qui se recharge après la demande d'autorisat
 Créez un nouveau jeton dans Mealie (Profil → Jetons d'API) et collez-le dans les options de l'intégration.
 
 **Les photos sont-elles stockées chez moi ?**
-Oui. Les photos des recettes et des produits sont copiées dans `www/holm_mymenu/` : la carte ne dépend pas de sites extérieurs pour les afficher.
+Oui. Les photos des recettes et des produits sont copiées dans le dossier privé `.storage/holm_mymenu_media/` : la carte ne dépend pas de sites extérieurs pour les afficher, et les photos ne sont pas accessibles sans connexion.
 
 ---
 

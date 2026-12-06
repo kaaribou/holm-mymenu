@@ -2,16 +2,22 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import os
+import re
+import secrets
+import shutil
+
+from aiohttp import web
 
 from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import KEY_AUTHENTICATED, HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import CARD_URL, CONF_SERVINGS, DOMAIN, MEDIA_PATH, STATIC_PATH, VERSION
+from .const import CARD_URL, CONF_SERVINGS, DOMAIN, MEDIA_DIR, MEDIA_OLD_DIR, MEDIA_PATH, MEDIA_TOKEN_PARAM, STATIC_PATH, VERSION
 from .reminders import ReminderManager
 from .store import MenuStore
 from .websocket import async_register
@@ -26,7 +32,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await store.async_load()
     store.data.setdefault("reminders", [])
     first = DOMAIN not in hass.data
-    hass.data[DOMAIN] = {"store": store, "options": dict(entry.options)}
+    token = (hass.data.get(DOMAIN) or {}).get("media_token") or secrets.token_urlsafe(24)
+    hass.data[DOMAIN] = {"store": store, "options": dict(entry.options), "media_token": token}
     # Rappels et synchro Telegram : recréés à chaque chargement (un rechargement de
     # l'intégration les arrête dans async_unload_entry, ils doivent donc repartir ici).
     reminders = ReminderManager(hass, store)
@@ -38,14 +45,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if first:
         async_register(hass)
         register_shopping_services(hass)
-        # dossier des photos : créé ici et servi par l'intégration elle-même, pour fonctionner
-        # même si config/www n'existait pas au démarrage de Home Assistant (/local inactif)
-        media = hass.config.path("www", "holm_mymenu")
-        await hass.async_add_executor_job(lambda: os.makedirs(media, exist_ok=True))
+        # dossier des photos : privé (#20) ; les photos de l'ancien dossier www/holm_mymenu y sont déplacées
+        media = hass.config.path(MEDIA_DIR)
+        await hass.async_add_executor_job(_move_media, hass.config.path(MEDIA_OLD_DIR), media)
         await hass.http.async_register_static_paths([
             StaticPathConfig(STATIC_PATH, os.path.join(os.path.dirname(__file__), "www"), False),
-            StaticPathConfig(MEDIA_PATH, media, False),
         ])
+        hass.http.register_view(MediaView(media))
         card = os.path.join(os.path.dirname(__file__), "www", "holm-mymenu-card.js")
         digest = await hass.async_add_executor_job(_file_hash, card)
         url = f"{CARD_URL}?v={VERSION}-{digest}"
@@ -54,6 +60,56 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     return True
+
+
+def _move_media(old: str, new: str) -> None:
+    """Jusqu'à la 1.5.0, les photos étaient dans www/holm_mymenu : lisibles par tous sans connexion (#20)."""
+    os.makedirs(new, exist_ok=True)
+    if not os.path.isdir(old):
+        return
+    moved = 0
+    for e in os.scandir(old):
+        if e.is_file():
+            dst = os.path.join(new, e.name)
+            try:
+                if os.path.exists(dst):
+                    os.remove(e.path)
+                else:
+                    shutil.move(e.path, dst)
+                    moved += 1
+            except OSError as err:
+                _LOGGER.warning("Photo %s non déplacée : %s", e.path, err)
+    try:
+        if not os.listdir(old):
+            os.rmdir(old)
+    except OSError:
+        pass
+    if moved:
+        _LOGGER.info("%d photo(s) déplacée(s) de %s vers le dossier privé %s", moved, old, new)
+
+
+class MediaView(HomeAssistantView):
+    """Photos des recettes et ingrédients : utilisateur connecté, adresse signée, ou jeton remis à la carte."""
+
+    url = MEDIA_PATH + "/{name}"
+    name = "holm_mymenu:media"
+    requires_auth = False   # vérifié ici : la carte affiche les photos en arrière-plan CSS, sans en-tête d'authentification
+
+    def __init__(self, folder: str) -> None:
+        self._folder = folder
+
+    async def get(self, request: web.Request, name: str) -> web.StreamResponse:
+        hass = request.app["hass"]
+        token = (hass.data.get(DOMAIN) or {}).get("media_token") or ""
+        given = request.query.get(MEDIA_TOKEN_PARAM, "")
+        if not request.get(KEY_AUTHENTICATED) and not (token and given and hmac.compare_digest(given, token)):
+            return web.Response(status=401)
+        if not re.fullmatch(r"[\w.-]+", name) or name.startswith("."):
+            return web.Response(status=404)
+        path = os.path.join(self._folder, name)
+        if not await hass.async_add_executor_job(os.path.isfile, path):
+            return web.Response(status=404)
+        return web.FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
 
 async def _register_resource(hass: HomeAssistant, url: str) -> bool:

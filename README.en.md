@@ -59,7 +59,13 @@ HOLM My Menu is a **Home Assistant** integration designed as a simpler Mealie. Y
 - 📄 **Recipe import from a text PDF**: read locally with `pypdf`, no OCR service or external server. Scanned PDFs without selectable text aren't supported.
 - 🧩 **Sensors** for your automations: lunch menu, dinner menu and next meal.
 
-### 🆕 What's new in 1.5.0
+### 🆕 What's new in 1.6.0
+
+- 🔒 **Photos are no longer public** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)): they were stored in `www/holm_mymenu/`, so anyone knowing the address could read them without signing in (Spook flagged it). They are now in the private `.storage/holm_mymenu_media/` folder and only shown to users signed in to Home Assistant. Existing photos are **moved automatically** at startup, and the `www/holm_mymenu/` folder is removed if empty.
+- 🖱️ **A click outside no longer closes a form** ([#21](https://github.com/kaaribou/holm-mymenu/issues/21)): a window with fields (editing an ingredient, a recipe, an item…) no longer closes when you click outside it; close it with the cross, Cancel or Save. View-only windows (a recipe sheet…) still close with a click outside. And a text selection released outside the window no longer closes it.
+- Update: **restart Home Assistant**, then refresh your browser (Ctrl+F5).
+
+### What's new in 1.5.0
 
 - 🙈 **Card without the planner** ([#16](https://github.com/kaaribou/holm-mymenu/issues/16)): untick **Show the planner** (`show_planning: false`) if you only use **Meals to cook**. The Week tab becomes **To cook**, and the shopping list is generated from those meals only. Nothing is deleted: tick the option again to get your planner back. See [Without the planner](#without-the-planner-meals-to-cook-only).
 - Update: **restart Home Assistant**, then refresh your browser (Ctrl+F5).
@@ -147,7 +153,7 @@ To send the shopping list or reminders by e-mail, first set up Home Assistant's 
 
 For phone notifications, install the [**Home Assistant companion app**](https://www.home-assistant.io/integrations/mobile_app/) and enable notifications on the device. You can then pick the available notification entities.
 
-Everything is stored locally in Home Assistant (`.storage/holm_mymenu`), and photos in `www/holm_mymenu/`. This folder is created by the integration and its photos are served by the integration itself: nothing to prepare, and they show up even if the `www` folder didn't exist yet.
+Everything is stored locally in Home Assistant (`.storage/holm_mymenu`), and photos in the private `.storage/holm_mymenu_media/` folder (not in `www`: they are not public). This folder is created by the integration and its photos are served by the integration itself, at `/holm_mymenu_media/…`, only to signed-in users: the card shows them with a token the integration gives it (renewed at every restart), and so do the meal sensors for their picture.
 
 ---
 
@@ -501,7 +507,7 @@ The Home Assistant app reloads after asking for camera permission. Choose "While
 Create a new token in Mealie (Profile → API tokens) and paste it into the integration's options.
 
 **Are photos stored at home?**
-Yes. Recipe and product photos are copied into `www/holm_mymenu/`: the card doesn't depend on external sites to display them.
+Yes. Recipe and product photos are copied into the private `.storage/holm_mymenu_media/` folder: the card doesn't depend on external sites to display them, and the photos can't be read without signing in.
 
 > Product data: [Open Food Facts](https://world.openfoodfacts.org) (ODbL licence). Recipes: [Marmiton](https://www.marmiton.org), [Jow](https://jow.fr) (not affiliated, unofficial interface) and the original sites, for personal use; [Mealie](https://mealie.io) for import and export.
 

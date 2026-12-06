@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
-from .const import AISLES, MEDIA_PATH, SIGNAL_UPDATED, SLOTS, STORAGE_KEY, STORAGE_VERSION
+from .const import AISLES, MEDIA_DIR, MEDIA_PATH, SIGNAL_UPDATED, SLOTS, STORAGE_KEY, STORAGE_VERSION
 from .parser import guess_aisle, ingredient_key, parse_line, pretty_qty, singular_name, to_base
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ class MenuStore:
         self.data: dict = {"ingredients": {}, "recipes": {}, "plan": {}, "shopping": {"items": [], "range": None},
                            "contacts": [], "history": {}, "custom_aisles": [], "reminders": [], "settings": {"avoid": []},
                            "queue": [], "cooked": [], "recipe_categories": []}
-        self._img_dir = hass.config.path("www", "holm_mymenu")
+        self._img_dir = hass.config.path(MEDIA_DIR)
 
     async def async_load(self) -> None:
         d = await self._store.async_load()

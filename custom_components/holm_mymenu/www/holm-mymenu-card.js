@@ -512,7 +512,7 @@
     if (o.selector && o.selector.select && o.name !== "language") o.selector = { ...o.selector, select: { ...o.selector.select, options: (o.selector.select.options || []).map((op) => (typeof op === "string" ? op : { ...op, label: _(op.label) })) } };
     if (o.name === "language" && o.selector && o.selector.select) o.selector = { ...o.selector, select: { ...o.selector.select, options: o.selector.select.options.map((op) => (op.value ? op : { ...op, label: _("Automatique (profil)") })) } };
     return o; });
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 // Shared by the Telegram sharing dialog and the calendar export dialog.
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -563,13 +563,16 @@ const keepScroll = (host, fn) => {
 
   }
 };
+// photos des recettes et ingrédients : dossier privé (#20), lues avec le jeton remis par l'intégration
+let MEDIA_TOKEN = "";
+const med = (u) => (u && MEDIA_TOKEN && String(u).startsWith("/holm_mymenu_media/") ? `${u}${String(u).includes("?") ? "&" : "?"}t=${encodeURIComponent(MEDIA_TOKEN)}` : u);
 // fond d'un repas : une photo, ou plusieurs photos côte à côte quand le repas compte plusieurs recettes illustrées (#6)
 const heroBg = (recs) => {
   const imgs = [...new Set(recs.filter((r) => r && r.image).map((r) => r.image))];
   if (!imgs.length) return { cls: "", attr: "", html: "" };
-  if (imgs.length === 1) return { cls: "img", attr: `style="--img:url('${esc(imgs[0])}')"`, html: "" };
+  if (imgs.length === 1) return { cls: "img", attr: `style="--img:url('${esc(med(imgs[0]))}')"`, html: "" };
   const shown = imgs.slice(0, 3), more = imgs.length - shown.length;
-  return { cls: "img multi", attr: "", html: `<div class="hims n${shown.length}">${shown.map((u) => `<span style="background-image:url('${esc(u)}')"></span>`).join("")}</div>${more ? `<span class="hmore">+${more}</span>` : ""}` };
+  return { cls: "img multi", attr: "", html: `<div class="hims n${shown.length}">${shown.map((u) => `<span style="background-image:url('${esc(med(u))}')"></span>`).join("")}</div>${more ? `<span class="hmore">+${more}</span>` : ""}` };
 };
 class HolmMyMenuCard extends HTMLElement {
   setConfig(c) {
@@ -603,7 +606,7 @@ class HolmMyMenuCard extends HTMLElement {
   connectedCallback() { if (this._hass && !this._sub) this._subscribe(); }
   disconnectedCallback() { if (this._sub) { this._sub.then((u) => u && u()).catch(() => {}); this._sub = null; } }
   _subscribe() {
-    this._sub = this._hass.connection.subscribeMessage((m) => { this._s = m.state; this._update(); this._refreshModal(); }, { type: "holm_mymenu/subscribe" });
+    this._sub = this._hass.connection.subscribeMessage((m) => { this._s = m.state; if (m.state && m.state.media_token) MEDIA_TOKEN = m.state.media_token; this._update(); this._refreshModal(); }, { type: "holm_mymenu/subscribe" });
     this._sub.catch((e) => { this._err = e && e.code === "unknown_command" ? _("L'intégration HOLM My Menu n'est pas installée ou pas encore chargée.") : (e && e.message) || String(e); this._sub = null; this._render(); });
   }
   _update() {
@@ -812,7 +815,7 @@ class HolmMyMenuCard extends HTMLElement {
     return `<div class="slot ${entries.length ? "full" : ""}" draggable="${entries.length ? "true" : "false"}" data-act="slot" data-day="${day}" data-slot="${slot}">
         <div class="shero ${bg.cls} ${!top && ings.length ? "mini" : ""}" ${bg.attr}>${bg.html}<span class="sl">${SLOT_LBL[slot]}</span>
           ${top ? `<div class="sx">${lbl.map((l) => `<b>${esc(l)}</b>`).join("")}${txt.map((l) => `<i>${esc(l)}</i>`).join("")}</div>` : entries.length ? "" : `<div class="sx add"><ha-icon icon="mdi:plus"></ha-icon></div>`}</div>
-        ${ings.length ? `<div class="sxi">${ings.map((i) => `<span>${i.image ? `<em style="background-image:url('${esc(i.image)}')"></em>` : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}${esc(i.name)}</span>`).join("")}</div>` : ""}</div>`;
+        ${ings.length ? `<div class="sxi">${ings.map((i) => `<span>${i.image ? `<em style="background-image:url('${esc(med(i.image))}')"></em>` : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}${esc(i.name)}</span>`).join("")}</div>` : ""}</div>`;
   }
   _weekView() {
     if (this._noPlan()) return this._queueHtml(true);
@@ -840,7 +843,7 @@ class HolmMyMenuCard extends HTMLElement {
       <div class="qh">${solo ? `<div class="qt"><ha-icon icon="mdi:pot-steam-outline"></ha-icon>${_("Repas à préparer")}<em>${q.length}</em></div>` : `<button class="qt" data-act="queue-fold"><ha-icon icon="mdi:pot-steam-outline"></ha-icon>${_("Repas à préparer")}<em>${q.length}</em><ha-icon class="chev" icon="mdi:chevron-${this._qFold ? "down" : "up"}"></ha-icon></button>`}
         <button class="pill ${solo ? "main" : ""}" data-act="queue-add"><ha-icon icon="mdi:plus"></ha-icon>${_("Ajouter")}</button></div>
       ${fold ? "" : q.length ? `<div class="qlist">${q.map((x) => { const r = s.recipes[x.recipe_id]; return `<div class="qi" draggable="true" data-qid="${x.id}">
-          <div class="ei op" data-act="queue-open" data-rid="${r.id}" data-sv="${x.servings}" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div>
+          <div class="ei op" data-act="queue-open" data-rid="${r.id}" data-sv="${x.servings}" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div>
           <div class="en"><b class="lnk2" data-act="queue-open" data-rid="${r.id}" data-sv="${x.servings}">${esc(r.name)}</b><small>${this._rtime(r) ? mins(this._rtime(r)) + " · " : ""}<span class="stp"><button data-act="queue-sv" data-id="${x.id}" data-sv="${x.servings}" data-d="-1">−</button>${_("{n} pers.", { n: x.servings })}<button data-act="queue-sv" data-id="${x.id}" data-sv="${x.servings}" data-d="1">+</button></span></small></div>
           ${solo ? "" : `<button class="ib" data-act="queue-plan" data-id="${x.id}" title="${_("Placer dans le planning")}"><ha-icon icon="mdi:calendar-arrow-right"></ha-icon></button>`}
           <button class="ib ok" data-act="queue-done" data-id="${x.id}" title="${_("Préparé")}"><ha-icon icon="mdi:check-circle-outline"></ha-icon></button>
@@ -909,7 +912,7 @@ class HolmMyMenuCard extends HTMLElement {
           ${recs.map((e) => { const r = s.recipes[e.recipe_id]; return `<button class="te" data-act="view-recipe" data-id="${r.id}" data-sv="${e.servings || ""}"><b>${esc(r.name)}</b>${small ? "" : `<small>${[r.total ? mins(r.total) : "", e.servings ? _("{n} pers.", { n: e.servings }) : ""].filter(Boolean).join(" · ")}</small>`}</button>`; }).join("")}
           ${txts.map((e) => `<div class="te txt"><i>${esc(e.text)}</i></div>`).join("")}</div>` : entries.length ? "" : `<div class="tempty">${_("Rien de prévu")}</div>`}
       </div>
-      ${ings.length ? `<div class="tings">${ings.map((e) => { const i = s.ingredients[e.ingredient_id]; return `<button class="tchip" data-act="view-ing" data-id="${i.id}">${i.image ? `<span class="ti" style="background-image:url('${esc(i.image)}')"></span>` : `<span class="ti no"><ha-icon icon="mdi:food-apple-outline"></ha-icon></span>`}<span class="tn">${esc(i.name)}</span></button>`; }).join("")}</div>` : ""}</div>`;
+      ${ings.length ? `<div class="tings">${ings.map((e) => { const i = s.ingredients[e.ingredient_id]; return `<button class="tchip" data-act="view-ing" data-id="${i.id}">${i.image ? `<span class="ti" style="background-image:url('${esc(med(i.image))}')"></span>` : `<span class="ti no"><ha-icon icon="mdi:food-apple-outline"></ha-icon></span>`}<span class="tn">${esc(i.name)}</span></button>`; }).join("")}</div>` : ""}</div>`;
   }
   _today() {
     const k = iso(new Date()), slots = this._viewSlots();
@@ -1080,7 +1083,7 @@ class HolmMyMenuCard extends HTMLElement {
     const total = list.length, more = total - this._lim.recipes;
     list = list.slice(0, this._lim.recipes);
     return `${list.length ? `<div class="rgrid">${list.map((r) => `<div class="rc" data-act="recipe" data-id="${r.id}">
-          <div class="ri" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}${r.favorite ? `<i class="fav"><ha-icon icon="mdi:heart"></ha-icon></i>` : ""}</div>
+          <div class="ri" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}${r.favorite ? `<i class="fav"><ha-icon icon="mdi:heart"></ha-icon></i>` : ""}</div>
           <div class="rn">${esc(r.name)}</div>${r.category && !this._rf.cat ? `<div class="rcat"><ha-icon icon="mdi:folder-outline"></ha-icon>${esc(r.category)}</div>` : ""}
           <div class="rm">${r.total ? `<span><ha-icon icon="mdi:clock-outline"></ha-icon>${mins(r.total)}</span>` : ""}<span><ha-icon icon="mdi:account-multiple-outline"></ha-icon>${r.servings}</span>${r.rating ? `<span><ha-icon icon="mdi:star"></ha-icon>${fq(r.rating)}</span>` : ""}</div></div>`).join("")}</div>${this._moreHtml(more, total)}`
       : `<div class="empty">${q || this._rfActive() || this._favOnly ? _("Aucune recette ne correspond.") : _("Aucune recette pour l'instant : ajoutez-en depuis Marmiton, Jow, un lien, Mealie ou à la main.")}</div>`}`;
@@ -1101,7 +1104,7 @@ class HolmMyMenuCard extends HTMLElement {
     Object.values(s.recipes).forEach((r) => (r.ingredients || []).forEach((l) => { if (l.ingredient_id) used[l.ingredient_id] = (used[l.ingredient_id] || 0) + 1; }));
     const groups = s.aisles.map(([k, l]) => [k, l, list.filter((i) => (i.aisle || "autre") === k)]).filter((g) => g[2].length);
     return `${groups.length ? groups.map(([k, l, items]) => `<div class="grp"><div class="gh">${esc(_(l))}<em>${items.length}</em></div><div class="igrid">
-          ${items.map((i) => `<div class="ic" data-act="ing" data-id="${i.id}"><div class="ii" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ""}>${i.image ? "" : esc(i.name.slice(0, 1))}</div>
+          ${items.map((i) => `<div class="ic" data-act="ing" data-id="${i.id}"><div class="ii" ${i.image ? `style="background-image:url('${esc(med(i.image))}')"` : ""}>${i.image ? "" : esc(i.name.slice(0, 1))}</div>
             <div class="in"><b>${esc(i.name)}</b><small>${esc(i.brand || "")}${used[i.id] ? `${i.brand ? " · " : ""}${_(used[i.id] > 1 ? _("{n} recettes") : _("{n} recette"), { n: used[i.id] })}` : ""}</small></div>
             ${i.nutriscore ? `<span class="ns" style="background:${NUTRI[i.nutriscore] || "#888"}">${i.nutriscore.toUpperCase()}</span>` : ""}</div>`).join("")}</div></div>`).join("") + this._moreHtml(more, all.length)
       : `<div class="empty">${q ? `${_("Aucun ingrédient « {q} ».", { q: esc(this._q.ingredients) })} <button class="lnk" data-act="add-ing">${_("Le chercher sur Open Food Facts")}</button>` : _("Aucun ingrédient pour l'instant.")}</div>`}`;
@@ -1137,7 +1140,7 @@ class HolmMyMenuCard extends HTMLElement {
       <div class="scols">
         <div class="sbox"><div class="sh">${_("Recettes les plus planifiées")}</div>
           ${st.top_recipes.length ? `<div class="toplist">${st.top_recipes.map((r, k) => `<div class="tr" data-act="recipe" data-id="${r.id}" title="${_("Dernière fois : {d}", { d: r.last ? fdate(new Date(r.last + "T00:00"), { day: "numeric", month: "long" }) : "—" })}">
-              <span class="rk">${k + 1}</span><span class="ti" ${r.image ? `style="background-image:url('${esc(r.image)}');background-size:cover"` : ""}></span>
+              <span class="rk">${k + 1}</span><span class="ti" ${r.image ? `style="background-image:url('${esc(med(r.image))}');background-size:cover"` : ""}></span>
               <span class="tn2"><b>${esc(r.name)}</b><span class="tbar"><i style="width:${Math.round((r.count / tmax) * 100)}%"></i></span></span><em>${r.count}×</em></div>`).join("")}</div>`
             : `<div class="muted pad">${_("Planifiez des repas : les recettes les plus cuisinées apparaîtront ici.")}</div>`}</div>
         <div class="sbox"><div class="sh">${_("Repas planifiés par semaine")}</div>
@@ -1145,7 +1148,7 @@ class HolmMyMenuCard extends HTMLElement {
               <span class="wv">${w.meals || ""}</span><span class="wcol"><i style="height:${Math.round((w.meals / wmax) * 100)}%"></i></span><span class="wl">${d.getDate()}/${d.getMonth() + 1}</span></div>`; }).join("")}</div>
           <div class="sh">${_("Ingrédients les plus utilisés")}</div>
           ${st.top_ingredients.length ? `<div class="toplist sm">${st.top_ingredients.slice(0, 10).map((r) => `<div class="tr" data-act="ing" data-id="${r.id}">
-              <span class="ti ${r.image ? "" : "no"}" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</span>
+              <span class="ti ${r.image ? "" : "no"}" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</span>
               <span class="tn2"><b>${esc(r.name)}</b><span class="tbar"><i style="width:${Math.round((r.count / imax) * 100)}%"></i></span></span><em>${r.count}</em></div>`).join("")}</div>` : `<div class="muted pad">—</div>`}
           <div class="sh">${_("Origine des recettes")}</div>
           <div class="srcs">${srcs.map(([k, n]) => `<span class="chip">${esc(SRC[k] || k)} <b>${n}</b></span>`).join("") || "—"}</div>
@@ -1493,8 +1496,18 @@ class HolmMyMenuCard extends HTMLElement {
     let root = this.shadowRoot.querySelector(".modal-root");
     if (!root) { root = document.createElement("div"); root.className = "modal-root"; this.shadowRoot.appendChild(root); }
     root.innerHTML = `<div class="ov"><div class="mdl ${opts.wide ? "wide" : ""}"><div class="mh">${opts.back ? `<button class="ib mback"><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : ""}<div class="mt">${title}</div><button class="ib mclose"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="mb">${html}</div></div></div>`;
-    // Certaines fenêtres se ferment au clic extérieur ; pas le formulaire de rappel.
-    root.querySelector(".ov").addEventListener("click", (e) => { if (opts.dismissOnBackdrop !== false && e.target.classList.contains("ov")) this._close(); e.stopPropagation(); });
+    // Clic à côté (#21) : une fenêtre de consultation se ferme, mais jamais un formulaire (champ de saisie,
+    // liste, case à cocher) : on y perdrait sa saisie. Et seulement si le clic a commencé sur le fond :
+    // une sélection de texte relâchée hors de la fenêtre ne la ferme plus.
+    const ov = root.querySelector(".ov");
+    let downOnBg = false;
+    ov.addEventListener("pointerdown", (e) => { downOnBg = e.target === ov; });
+    ov.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target !== ov || !downOnBg || opts.dismissOnBackdrop === false) return;
+      if (root.querySelector(".mb input:not([type=hidden]), .mb textarea, .mb select")) return;
+      this._close();
+    });
     root.querySelector(".mclose").addEventListener("click", () => this._close());
     if (opts.back) root.querySelector(".mback").addEventListener("click", opts.back);
     this._refresher = opts.refresh || null;
@@ -1569,7 +1582,7 @@ class HolmMyMenuCard extends HTMLElement {
         ${!keys.length ? `<div class="muted">${_("Aucun repas vide à remplir sur cette période.")}</div>` : !n ? `<div class="muted">${_("Aucune recette ne correspond à ces critères.")}</div>` : `<div class="sglist">${keys.map((k) => {
           const [day, sl] = k.split("|"), r = st.picks[k] ? s().recipes[st.picks[k]] : null;
           return `<div class="sgl ${r ? "" : "off"}"><div class="sgd"><b>${esc(fdate(new Date(day + "T12:00:00"), { weekday: "short", day: "numeric" }))}</b><small>${SLOT_LBL[sl]}</small></div>
-            <div class="sgi" ${r && r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r && r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div>
+            <div class="sgi" ${r && r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}>${r && r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div>
             <div class="sgn">${r ? `<b>${esc(r.name)}</b><small>${[this._rtime(r) ? mins(this._rtime(r)) : "", r.category || ""].filter(Boolean).map(esc).join(" · ")}</small>` : `<i class="muted">${_("Ne pas remplir")}</i>`}</div>
             <button class="ib sgre" data-k="${k}" title="${_("Autre recette")}"><ha-icon icon="mdi:dice-multiple-outline"></ha-icon></button>
             <button class="ib sgno" data-k="${k}" title="${_("Ne pas remplir")}"><ha-icon icon="mdi:close"></ha-icon></button></div>`; }).join("")}</div>`}
@@ -1610,10 +1623,10 @@ class HolmMyMenuCard extends HTMLElement {
           const list = entries.map((e, i) => [e, i]).filter(([e]) => e.type === t);
           if (!list.length) return "";
           return `<div class="egrp"><div class="rh"><ha-icon icon="${ic}"></ha-icon>${lbl}<em>${list.length}</em></div><div class="ents">${list.map(([e, i]) => {
-            if (t === "recipe") { const r = s.recipes[e.recipe_id] || {}; return `<div class="ent"><div class="ei op" data-open="${e.recipe_id}" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}></div>
+            if (t === "recipe") { const r = s.recipes[e.recipe_id] || {}; return `<div class="ent"><div class="ei op" data-open="${e.recipe_id}" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}></div>
                 <div class="en"><b class="lnk2" data-open="${e.recipe_id}">${esc(r.name || "?")}</b><small>${r.total ? mins(r.total) + " · " : ""}<span class="stp"><button data-sv="${i}" data-d="-1">−</button>${_("{n} pers.", { n: e.servings })}<button data-sv="${i}" data-d="1">+</button></span></small></div>
                 <button class="ib" data-rm="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`; }
-            if (t === "ingredient") { const g = s.ingredients[e.ingredient_id] || {}; return `<div class="ent"><div class="ei sm op ${g.image ? "pic" : ""}" data-oping="${e.ingredient_id}" ${g.image ? `style="background-image:url('${esc(g.image)}')"` : ""}>${g.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div>
+            if (t === "ingredient") { const g = s.ingredients[e.ingredient_id] || {}; return `<div class="ent"><div class="ei sm op ${g.image ? "pic" : ""}" data-oping="${e.ingredient_id}" ${g.image ? `style="background-image:url('${esc(med(g.image))}')"` : ""}>${g.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div>
                 <div class="en"><b class="lnk2" data-oping="${e.ingredient_id}">${esc(g.name || "?")}</b><small>${esc([g.brand, g.quantity].filter(Boolean).join(" · ") || _("ingrédient"))}</small></div>
                 <button class="ib" data-rm="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`; }
             return `<div class="ent"><div class="ei sm"><ha-icon icon="mdi:text"></ha-icon></div><div class="en"><b>${esc(e.text)}</b><small>${_("note")}</small></div><button class="ib" data-rm="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`;
@@ -1683,7 +1696,7 @@ class HolmMyMenuCard extends HTMLElement {
       const recs = Object.values(s.recipes).filter((r) => norm(r.name).includes(nq)).slice(0, 8);
       const ings = Object.values(s.ingredients).filter((i) => norm(i.name).includes(nq)).slice(0, 5);
       res.innerHTML = `${recs.length ? `<div class="rh">${_("Mes recettes")}</div>${recs.map((r) => this._resRecipe(r)).join("")}` : ""}
-        ${ings.length ? `<div class="rh">${_("Ingrédients")}</div>${ings.map((i) => `<div class="ri2" data-ing="${i.id}"><div class="ei sm" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ""}>${i.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div><b>${esc(i.name)}</b></div>`).join("")}` : ""}
+        ${ings.length ? `<div class="rh">${_("Ingrédients")}</div>${ings.map((i) => `<div class="ri2" data-ing="${i.id}"><div class="ei sm" ${i.image ? `style="background-image:url('${esc(med(i.image))}')"` : ""}>${i.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div><b>${esc(i.name)}</b></div>`).join("")}` : ""}
         <div class="rh">${_("Autres choix")}</div>
         <div class="ri2" data-web="marmiton"><div class="ei sm mm"><ha-icon icon="mdi:magnify"></ha-icon></div><b>${_("Chercher « {q} » sur {s}", { q: esc(q), s: "Marmiton" })}</b></div>
         <div class="ri2" data-web="jow"><div class="ei sm mm jw"><ha-icon icon="mdi:magnify"></ha-icon></div><b>${_("Chercher « {q} » sur {s}", { q: esc(q), s: "Jow" })}</b></div>
@@ -1726,7 +1739,7 @@ class HolmMyMenuCard extends HTMLElement {
     draw();
   }
   _offTile(p, i) {
-    return `<div class="off" data-off="${i}"><div class="oi" ${p.image ? `style="background-image:url('${esc(p.image)}')"` : ""}></div><div class="otn"><b>${esc(p.name)}</b><small>${esc([p.brand, p.quantity].filter(Boolean).join(" · "))}</small></div>${p.nutriscore ? `<span class="ns" style="background:${NUTRI[p.nutriscore] || "#888"}">${p.nutriscore.toUpperCase()}</span>` : ""}</div>`;
+    return `<div class="off" data-off="${i}"><div class="oi" ${p.image ? `style="background-image:url('${esc(med(p.image))}')"` : ""}></div><div class="otn"><b>${esc(p.name)}</b><small>${esc([p.brand, p.quantity].filter(Boolean).join(" · "))}</small></div>${p.nutriscore ? `<span class="ns" style="background:${NUTRI[p.nutriscore] || "#888"}">${p.nutriscore.toUpperCase()}</span>` : ""}</div>`;
   }
   // choisir une photo (galerie / fichier) ou la prendre avec l'appareil, réduite à 1280 px en JPEG
   async _pickImage(capture = false) {
@@ -1799,7 +1812,7 @@ class HolmMyMenuCard extends HTMLElement {
     } finally { URL.revokeObjectURL(url); }
   }
   _photoBox(current) {
-    return `<div class="photobox"><div class="pv" ${current ? `style="background-image:url('${esc(current)}')"` : ""}>${current ? "" : `<ha-icon icon="mdi:image-outline"></ha-icon>`}</div>
+    return `<div class="photobox"><div class="pv" ${current ? `style="background-image:url('${esc(med(current))}')"` : ""}>${current ? "" : `<ha-icon icon="mdi:image-outline"></ha-icon>`}</div>
       <div class="pb"><button class="pill" data-ph="pick"><ha-icon icon="mdi:image-plus"></ha-icon>${_("Choisir une photo")}</button>
         <button class="pill" data-ph="cam"><ha-icon icon="mdi:camera"></ha-icon>${_("Prendre une photo")}</button></div></div>`;
   }
@@ -1812,7 +1825,7 @@ class HolmMyMenuCard extends HTMLElement {
     }));
   }
   _resRecipe(r) {
-    return `<div class="ri2" data-rec="${r.id}"><div class="ei sm" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div><b>${esc(r.name)}</b><small>${[mins(this._rtime(r)), r.category || ""].filter(Boolean).map(esc).join(" · ")}</small></div>`;
+    return `<div class="ri2" data-rec="${r.id}"><div class="ei sm" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}>${r.image ? "" : `<ha-icon icon="mdi:chef-hat"></ha-icon>`}</div><b>${esc(r.name)}</b><small>${[mins(this._rtime(r)), r.category || ""].filter(Boolean).map(esc).join(" · ")}</small></div>`;
   }
   _webSrc(v) {
     if (v) { this._src = v; try { localStorage.setItem("holm_mymenu_src", v); } catch (e) { /* stockage indisponible */ } }
@@ -1830,7 +1843,7 @@ class HolmMyMenuCard extends HTMLElement {
     try { res = await this._ws("recipe/web_search", { query: q, source: src }); } catch (e) { if (seq !== this._webSeq) return; box.innerHTML = `${head()}<div class="muted pad">${esc(e.message || e)}</div>`; bindSrc(); return; }
     if (seq !== this._webSeq) return;
     if (!res.length) { box.innerHTML = `${head()}<div class="muted pad">${_("Aucune recette trouvée sur {s}.", { s: NAME })}</div>`; bindSrc(); return; }
-    box.innerHTML = `${head(`<span>${_("{n} résultats", { n: res.length })}</span>`)}<div class="mgrid">${res.map((r, i) => `<div class="mc" data-i="${i}"><div class="ri" style="background-image:url('${esc(r.image)}')">${r.recipe_id ? `<i class="have">${_("déjà importée")}</i>` : ""}</div><div class="rn">${esc(r.name)}</div>${r.rating || r.total ? `<div class="rm">${r.rating ? `<span><ha-icon icon="mdi:star"></ha-icon>${fq(r.rating)}${r.reviews ? ` (${r.reviews})` : ""}</span>` : ""}${r.total ? `<span><ha-icon icon="mdi:clock-outline"></ha-icon>${mins(r.total)}</span>` : ""}</div>` : ""}</div>`).join("")}</div>`;
+    box.innerHTML = `${head(`<span>${_("{n} résultats", { n: res.length })}</span>`)}<div class="mgrid">${res.map((r, i) => `<div class="mc" data-i="${i}"><div class="ri" style="background-image:url('${esc(med(r.image))}')">${r.recipe_id ? `<i class="have">${_("déjà importée")}</i>` : ""}</div><div class="rn">${esc(r.name)}</div>${r.rating || r.total ? `<div class="rm">${r.rating ? `<span><ha-icon icon="mdi:star"></ha-icon>${fq(r.rating)}${r.reviews ? ` (${r.reviews})` : ""}</span>` : ""}${r.total ? `<span><ha-icon icon="mdi:clock-outline"></ha-icon>${mins(r.total)}</span>` : ""}</div>` : ""}</div>`).join("")}</div>`;
     bindSrc();
     box.querySelectorAll(".mc").forEach((el) => el.addEventListener("click", async () => {
       const r = res[+el.dataset.i];
@@ -1854,7 +1867,7 @@ class HolmMyMenuCard extends HTMLElement {
     const draw = () => {
       const f = sv / (r.servings || 1);
       const mb = this._modal(esc(r.name), `
-        <div class="rhero" ${r.image ? `style="background-image:url('${esc(r.image)}')"` : ""}></div>
+        <div class="rhero" ${r.image ? `style="background-image:url('${esc(med(r.image))}')"` : ""}></div>
         <div class="rmeta">${r.prep ? `<span><ha-icon icon="mdi:knife"></ha-icon>${_("Prépa")} ${mins(r.prep)}</span>` : ""}${r.cook ? `<span><ha-icon icon="mdi:stove"></ha-icon>${_("Cuisson")} ${mins(r.cook)}</span>` : ""}${r.total ? `<span><ha-icon icon="mdi:clock-outline"></ha-icon>${mins(r.total)}</span>` : ""}${r.category ? `<span><ha-icon icon="mdi:tag-outline"></ha-icon>${esc(r.category)}</span>` : ""}${r.rating ? `<span><ha-icon icon="mdi:star"></ha-icon>${fq(r.rating)}</span>` : ""}${!ro && r.mealie_enabled ? `<button class="mealie-x${r.mealie_slug ? " on" : ""}" data-x="mealie" title="${r.mealie_slug ? _("Ouvrir dans Mealie") : _("Envoyer vers Mealie")}" aria-label="${r.mealie_slug ? _("Ouvrir dans Mealie") : _("Envoyer vers Mealie")}"><ha-icon icon="mdi:chef-hat"></ha-icon>${r.mealie_slug ? `<ha-icon class="ok" icon="mdi:check-circle"></ha-icon>` : ""}</button>` : ""}</div>
         ${ro ? (r.source_url ? `<div class="row act"><a class="pill" href="${esc(r.source_url)}" target="_blank" rel="noopener"><ha-icon icon="mdi:open-in-new"></ha-icon>${_("Voir la recette d'origine")}</a></div>` : "") : `<div class="row act">${this._noPlan() ? "" : `<button class="pill main" data-x="plan"><ha-icon icon="mdi:calendar-plus"></ha-icon>${_("Planifier")}</button>`}
           <button class="pill ${this._noPlan() ? "main" : ""}" data-x="queue" title="${_("À cuisiner dans les prochains jours, sans jour fixe")}"><ha-icon icon="mdi:pot-steam-outline"></ha-icon>${_("À préparer")}</button>
@@ -2072,7 +2085,7 @@ class HolmMyMenuCard extends HTMLElement {
       res.innerHTML = `<div class="muted pad">${_("Recherche dans votre base et sur Open Food Facts…")}</div>`;
       let out;
       try { out = await this._ws("ingredient/search", { query: v, off: true }); } catch (e) { res.innerHTML = `<div class="muted pad">${esc(e.message || e)}</div>`; return; }
-      res.innerHTML = `${out.local.length ? `<div class="rh">${_("Déjà dans votre base")}</div>${out.local.map((i) => `<div class="ri2" data-open="${i.id}"><div class="ei sm" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ""}></div><b>${esc(i.name)}</b><small>${esc(i.brand || "")}</small></div>`).join("")}` : ""}
+      res.innerHTML = `${out.local.length ? `<div class="rh">${_("Déjà dans votre base")}</div>${out.local.map((i) => `<div class="ri2" data-open="${i.id}"><div class="ei sm" ${i.image ? `style="background-image:url('${esc(med(i.image))}')"` : ""}></div><b>${esc(i.name)}</b><small>${esc(i.brand || "")}</small></div>`).join("")}` : ""}
         <label class="fl">${_("Nom dans votre base")}<input class="f nm" value="${esc(cap(v))}"></label>
         <div class="ri2" data-plain="1"><div class="ei sm"><ha-icon icon="mdi:plus"></ha-icon></div><b>${_("Ajouter sans produit")}</b><small>${_("vous pourrez associer un produit plus tard")}</small></div>
         <div class="rh">${_("Ou choisir un produit Open Food Facts")}${out.off_error ? ` — ${esc(out.off_error)}` : " · " + _(out.off.length > 1 ? _("{n} résultats") : _("{n} résultat"), { n: out.off.length })}</div>
@@ -2101,7 +2114,7 @@ class HolmMyMenuCard extends HTMLElement {
     }
     if (out.existing) { this._toast(_("« {n} » est déjà dans vos ingrédients", { n: out.existing.name })); return this._ingModal(out.existing.id); }
     const p = out.product;
-    mb.innerHTML = `<div class="ihead"><div class="oi big" ${p.image ? `style="background-image:url('${esc(p.image_full || p.image)}')"` : ""}></div>
+    mb.innerHTML = `<div class="ihead"><div class="oi big" ${p.image ? `style="background-image:url('${esc(med(p.image_full || p.image))}')"` : ""}></div>
         <div class="ihd"><b style="font-size:16px">${esc(p.name)}</b><div class="ibr">${esc([p.brand, p.quantity].filter(Boolean).join(" · "))}</div>
         ${p.nutriscore ? `<span class="ns lg" style="background:${NUTRI[p.nutriscore]}">Nutri-Score ${p.nutriscore.toUpperCase()}</span>` : ""}</div></div>
       <label class="fl">${_("Nom dans votre base")}<input class="f nm" value="${esc(p.name)}"></label>
@@ -2178,7 +2191,7 @@ class HolmMyMenuCard extends HTMLElement {
       i.ecoscore ? `<span class="ns lg" style="background:${ECO[i.ecoscore]}">Éco-Score ${i.ecoscore.toUpperCase()}</span>` : "",
       i.nova ? `<span class="ns lg" style="background:${["", "#00aa00", "#ffcc00", "#ff6600", "#ff0000"][i.nova] || "#888"}">NOVA ${i.nova}</span>` : ""].join("");
     const mb = this._modal(esc(i.name), `
-      <div class="ihead"><div class="oi big" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ""}>${i.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div>
+      <div class="ihead"><div class="oi big" ${i.image ? `style="background-image:url('${esc(med(i.image))}')"` : ""}>${i.image ? "" : `<ha-icon icon="mdi:food-apple-outline"></ha-icon>`}</div>
         <div class="ihd"><div class="ibr">${i.brand ? esc(i.brand) : `<span class="muted">${_("Sans marque")}</span>`}${i.quantity ? ` · ${esc(i.quantity)}` : ""}</div>
           ${badges ? `<div class="badges">${badges}</div>` : ""}
           ${i.off_code ? `<a class="lnk" href="https://fr.openfoodfacts.org/produit/${esc(i.off_code)}" target="_blank" rel="noopener">${_("Fiche Open Food Facts")} · ${esc(i.off_code)}</a>` : ""}</div></div>

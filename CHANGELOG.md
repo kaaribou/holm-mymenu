@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+- **Photos hors de `www`** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)) : dossier privé `.storage/holm_mymenu_media/` au lieu de `www/holm_mymenu/` (servi aussi par `/local`, sans authentification). Les photos existantes y sont déplacées au démarrage ; l'ancien dossier est supprimé s'il est vide. Les adresses enregistrées (`/holm_mymenu_media/…`) ne changent pas.
+- `/holm_mymenu_media/<fichier>` est servi par une vue qui exige un utilisateur connecté (en-tête, adresse signée) ou le jeton `t` remis à la carte par `holm_mymenu/subscribe` (`media_token`, aléatoire, renouvelé à chaque démarrage). La carte l'ajoute aux photos ; l'image des capteurs de repas (`entity_picture`) aussi. Noms de fichiers contrôlés (pas de chemin).
+- **Fenêtres** ([#21](https://github.com/kaaribou/holm-mymenu/issues/21)) : une fenêtre contenant un champ de saisie, une liste ou une case ne se ferme plus au clic à côté ; les fenêtres de consultation, si. Le clic à côté ne ferme que s'il a commencé sur le fond (une sélection de texte relâchée hors de la fenêtre ne ferme plus rien).
+- Redémarrage de Home Assistant nécessaire.
+
 ## 1.5.0
 - **Carte sans planning** ([#16](https://github.com/kaaribou/holm-mymenu/issues/16)) : nouvelle option `show_planning` (« Afficher le planning », cochée par défaut). Décochée, la vue complète n'affiche que les **Repas à préparer** : onglet **À préparer** à la place de Semaine, plus de grille, de Suggérer, d'Ajouter au calendrier ni de « Placer dans le planning » ; **À préparer** devient le bouton principal de la fiche recette ; l'onglet Courses génère la liste à partir des seuls repas à préparer. Le planning existant est conservé.
 - Nouvelle option `include_plan` de `holm_mymenu/shopping/generate` (vrai par défaut) ; avec `false`, la liste n'a pas de période.
