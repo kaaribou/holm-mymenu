@@ -59,7 +59,12 @@ HOLM My Menu is a **Home Assistant** integration designed as a simpler Mealie. Y
 - 📄 **Recipe import from a text PDF**: read locally with `pypdf`, no OCR service or external server. Scanned PDFs without selectable text aren't supported.
 - 🧩 **Sensors** for your automations: lunch menu, dinner menu and next meal.
 
-### 🆕 What's new in 1.6.0
+### 🆕 What's new in 1.6.1
+
+- 🎨 **card-mod and UIX work on the card** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)): styles added with `card_mod:` were ignored, because these tools could not find the card's configuration. They now can.
+- Update: refresh your browser (Ctrl+F5); in the mobile app, reset the frontend cache.
+
+### What's new in 1.6.0
 
 - 🔒 **Photos are no longer public** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)): they were stored in `www/holm_mymenu/`, so anyone knowing the address could read them without signing in (Spook flagged it). They are now in the private `.storage/holm_mymenu_media/` folder and only shown to users signed in to Home Assistant. Existing photos are **moved automatically** at startup, and the `www/holm_mymenu/` folder is removed if empty.
 - 🖱️ **A click outside no longer closes a form** ([#21](https://github.com/kaaribou/holm-mymenu/issues/21)): a window with fields (editing an ingredient, a recipe, an item…) no longer closes when you click outside it; close it with the cross, Cancel or Save. View-only windows (a recipe sheet…) still close with a click outside. And a text selection released outside the window no longer closes it.
@@ -475,6 +480,16 @@ The state sent by `holm_mymenu/subscribe` also contains `queue` (meals to cook),
 
 **"Custom element doesn't exist: holm-mymenu-card".**
 Check in *Settings → Dashboards → ⋮ → Resources* that `/holm_mymenu_static/holm-mymenu-card.js` is listed (the integration adds it at startup; in YAML mode, add it yourself as a *module*). Then reload with **Ctrl + Shift + R**. In the mobile app: Settings → Companion app → Debugging → **Reset frontend cache**.
+
+**My `card_mod:` styles are not applied.**
+Since 1.6.1, card-mod and UIX find the card's configuration. Style `ha-card`, for example:
+```yaml
+type: custom:holm-mymenu-card
+card_mod:
+  style: |
+    ha-card { background: transparent; }
+```
+After updating, reload (Ctrl + Shift + R).
 
 **The Open Food Facts search doesn't respond.**
 Open Food Facts is a free service, sometimes overloaded. Try again a bit later. You can also add the ingredient without a product and link it later from its sheet.

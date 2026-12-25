@@ -58,7 +58,12 @@ HOLM My Menu est une intégration **Home Assistant** pensée comme un Mealie en 
 - 🧩 **Capteurs** pour vos automatisations : menu du midi, menu du soir et prochain repas.
 
 
-### 🆕 Nouveautés de la 1.6.0
+### 🆕 Nouveautés de la 1.6.1
+
+- 🎨 **card-mod et UIX fonctionnent sur la carte** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)) : les styles ajoutés avec `card_mod:` étaient ignorés, car ces outils ne trouvaient pas la configuration de la carte. Ils la trouvent maintenant.
+- Mise à jour : rafraîchissez le navigateur (Ctrl+F5) ; dans l'application mobile, réinitialisez le cache du frontend.
+
+### Nouveautés de la 1.6.0
 
 - 🔒 **Les photos ne sont plus publiques** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)) : elles étaient rangées dans `www/holm_mymenu/`, donc lisibles par n'importe qui connaissant l'adresse, sans connexion (Spook le signalait). Elles sont maintenant dans le dossier privé `.storage/holm_mymenu_media/` et ne s'affichent qu'aux utilisateurs connectés à Home Assistant. Les photos existantes y sont **déplacées automatiquement** au démarrage, et le dossier `www/holm_mymenu/` est supprimé s'il est vide.
 - 🖱️ **Un clic à côté ne ferme plus un formulaire** ([#21](https://github.com/kaaribou/holm-mymenu/issues/21)) : une fenêtre qui contient des champs (modifier un ingrédient, une recette, un article…) ne se ferme plus quand on clique à côté ; on la ferme avec la croix, Annuler ou Enregistrer. Les fenêtres de consultation (fiche d'une recette…) se ferment toujours d'un clic à côté. Et une sélection de texte relâchée hors de la fenêtre ne la ferme plus.
@@ -477,6 +482,16 @@ L'état envoyé par `holm_mymenu/subscribe` contient aussi `queue` (repas à pr�
 
 **« Custom element doesn't exist: holm-mymenu-card ».**
 Vérifiez dans *Paramètres → Tableaux de bord → ⋮ → Ressources* que `/holm_mymenu_static/holm-mymenu-card.js` est présent (l'intégration l'ajoute au démarrage ; en mode YAML, ajoutez-le vous-même en type *module*). Puis rechargez avec **Ctrl + Maj + R**. Dans l'application mobile : Paramètres → Application compagnon → Débogage → **Réinitialiser le cache du frontend**.
+
+**Mes styles `card_mod:` ne s'appliquent pas.**
+Depuis la 1.6.1, card-mod et UIX trouvent la configuration de la carte. Le style s'écrit sur `ha-card`, par exemple :
+```yaml
+type: custom:holm-mymenu-card
+card_mod:
+  style: |
+    ha-card { background: transparent; }
+```
+Après la mise à jour, rafraîchissez (Ctrl + Maj + R).
 
 **La recherche Open Food Facts ne répond pas.**
 Open Food Facts est un service gratuit, parfois saturé. Réessayez un peu plus tard. Vous pouvez aussi ajouter l'ingrédient sans produit et l'associer plus tard depuis sa fiche.

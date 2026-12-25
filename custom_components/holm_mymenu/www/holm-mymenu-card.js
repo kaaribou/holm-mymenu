@@ -512,7 +512,7 @@
     if (o.selector && o.selector.select && o.name !== "language") o.selector = { ...o.selector, select: { ...o.selector.select, options: (o.selector.select.options || []).map((op) => (typeof op === "string" ? op : { ...op, label: _(op.label) })) } };
     if (o.name === "language" && o.selector && o.selector.select) o.selector = { ...o.selector, select: { ...o.selector.select, options: o.selector.select.options.map((op) => (op.value ? op : { ...op, label: _("Automatique (profil)") })) } };
     return o; });
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 // Shared by the Telegram sharing dialog and the calendar export dialog.
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -575,6 +575,9 @@ const heroBg = (recs) => {
   return { cls: "img multi", attr: "", html: `<div class="hims n${shown.length}">${shown.map((u) => `<span style="background-image:url('${esc(med(u))}')"></span>`).join("")}</div>${more ? `<span class="hmore">+${more}</span>` : ""}` };
 };
 class HolmMyMenuCard extends HTMLElement {
+  // card-mod / UIX lisent la configuration de la carte dans `_config` (ou `config`) pour y trouver `card_mod`
+  get _config() { return this._c; }
+  get config() { return this._c; }
   setConfig(c) {
     this._c = { title: "Menus", view: "full", tab: "week", ...c };
     this._tab = this._tab || this._c.tab;

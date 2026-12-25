@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+- **card-mod / UIX** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)) : la carte expose sa configuration en `_config` et `config` (en plus de `_c`). card-mod et UIX y cherchent `card_mod:` pour styler la carte ; ils ne la trouvaient pas et ignoraient les styles.
+- README : nouvelle entrée de dépannage.
+
 ## 1.6.0
 - **Photos hors de `www`** ([#20](https://github.com/kaaribou/holm-mymenu/issues/20)) : dossier privé `.storage/holm_mymenu_media/` au lieu de `www/holm_mymenu/` (servi aussi par `/local`, sans authentification). Les photos existantes y sont déplacées au démarrage ; l'ancien dossier est supprimé s'il est vide. Les adresses enregistrées (`/holm_mymenu_media/…`) ne changent pas.
 - `/holm_mymenu_media/<fichier>` est servi par une vue qui exige un utilisateur connecté (en-tête, adresse signée) ou le jeton `t` remis à la carte par `holm_mymenu/subscribe` (`media_token`, aléatoire, renouvelé à chaque démarrage). La carte l'ajoute aux photos ; l'image des capteurs de repas (`entity_picture`) aussi. Noms de fichiers contrôlés (pas de chemin).
