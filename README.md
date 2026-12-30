@@ -130,6 +130,12 @@ HOLM My Menu est une intégration **Home Assistant** pensée comme un Mealie en 
 3. Recherchez **HOLM My Menu** → **Télécharger**.
 4. **Redémarrez** Home Assistant.
 
+### Via Marketplace
+
+1. Parametres → Marketplace → ajouter grâce à un lien
+2. Indiquer le dépôt `https://github.com/kaaribou/holm-mymenu`.
+3. Installez l'intégration "HOLM menu"
+
 ### Manuelle
 
 Copiez le dossier `custom_components/holm_mymenu` dans `/config/custom_components/`, puis redémarrez Home Assistant.
@@ -166,7 +172,20 @@ Tout est stocké localement dans Home Assistant (`.storage/holm_mymenu`), et les
 
 ## La carte `holm-mymenu-card`
 
-Ajoutez une carte et cherchez **HOLM – My Menu**, ou en YAML :
+### ajout de la carte 
+#### avant HA 2026
+Ajoutez une carte et cherchez **HOLM – My Menu**, 
+
+#### HA 2026+
+
+1. Assurez-vous d'avoir un tableau de bord personnalisé
+1.1. Parametres (docs/images/parametres.png)→ Tableaux de bord (docs/images/tableauDeBord.png) → **ajouter un tableau de bord** en bas à droite
+1.2. Supprimez la recherche s'il y en a une, **Nouveau tableau de bord vide**, remplissez les champs et validez
+2. Dans votre tableau de bord personnalisé, Crayon (docs/images/crayon.png)→ Nouvelle section → onglet "par carte"
+3. Dans la barre de recherche: ecrivez "HOLM".  "HOLM - My Menu" devrait apparaitre.  cliquez dessus
+4. Configurez à vos souhaits et enregistrez. retournez à votre tableau de bord personnalisé
+
+#### en YAML :
 
 ```yaml
 type: custom:holm-mymenu-card
