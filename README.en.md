@@ -59,7 +59,14 @@ HOLM My Menu is a **Home Assistant** integration designed as a simpler Mealie. Y
 - 📄 **Recipe import from a text PDF**: read locally with `pypdf`, no OCR service or external server. Scanned PDFs without selectable text aren't supported.
 - 🧩 **Sensors** for your automations: lunch menu, dinner menu and next meal.
 
-### 🆕 What's new in 1.6.1
+### 🆕 What's new in 1.6.2
+
+- 🎨 **card-mod and UIX really apply** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)): the card redrew its whole frame on every update, wiping the style added with `card_mod:` / `uix:`. The frame is now kept and your style sticks.
+- 🗂️ **Choose the tabs** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)): show only the tabs you need, and keep some for administrators (for example Reminders and Stats). See [Choose the tabs](#choose-the-tabs).
+- 📦 **Install from the Home Assistant Marketplace**, and adding the card on a fresh install: thanks to [@rastafioul](https://github.com/rastafioul) ([#23](https://github.com/kaaribou/holm-mymenu/pull/23)).
+- Update: restart Home Assistant, then refresh your browser (Ctrl+F5); in the mobile app, reset the frontend cache.
+
+### What's new in 1.6.1
 
 - 🎨 **card-mod and UIX work on the card** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)): styles added with `card_mod:` were ignored, because these tools could not find the card's configuration. They now can.
 - Update: refresh your browser (Ctrl+F5); in the mobile app, reset the frontend cache.
@@ -120,12 +127,16 @@ HOLM My Menu is a **Home Assistant** integration designed as a simpler Mealie. Y
 
 ## Installation
 
-### Via HACS (recommended)
+### Via the Marketplace (recommended)
 
-1. HACS → **⋮** menu → **Custom repositories**.
-2. Repository: `https://github.com/kaaribou/holm-mymenu`. Type: **Integration**. Click **Add**.
-3. Search for **HOLM My Menu** → **Download**.
-4. **Restart** Home Assistant.
+Since Home Assistant 2026, the **Marketplace** (built into Home Assistant) replaces HACS:
+
+1. <img src="docs/images/parametres.png" height="20" alt="Settings"> **Settings → Marketplace**.
+2. At the top, next to the search, tap the **Add via link** icon and enter the repository `https://github.com/kaaribou/holm-mymenu`.
+3. Open **HOLM My Menu** → **Download**.
+4. **Restart** Home Assistant, then go to [Configuration](#configuration).
+
+> With an older version that still uses HACS: HACS → **⋮** menu → **Custom repositories** → repository `https://github.com/kaaribou/holm-mymenu`, type **Integration** → **Add**, then **HOLM My Menu** → **Download** and restart.
 
 ### Manual
 
@@ -164,7 +175,16 @@ Everything is stored locally in Home Assistant (`.storage/holm_mymenu`), and pho
 
 ## The `holm-mymenu-card` card
 
-Add a card and search for **HOLM – My Menu**, or in YAML:
+### Add the card
+
+1. You need an **editable dashboard**. On a fresh install, the *Overview* dashboard is generated automatically and doesn't accept cards: create one first.
+   - <img src="docs/images/parametres.png" height="20" alt="Settings"> **Settings** → <img src="docs/images/tableauDeBord.png" height="20" alt="Dashboards"> **Dashboards** → **Add dashboard** (bottom right);
+   - clear the search if there is one, choose **New dashboard from scratch**, fill in the fields and confirm.
+2. Open that dashboard, tap the pencil <img src="docs/images/crayon.png" height="20" alt="Edit"> **Edit** → **Add card** (or **New section**) → **By card** tab.
+3. Search for **HOLM**: **HOLM – My Menu** shows up, tap it.
+4. Set it up (see the options below) and **Save**.
+
+In YAML:
 
 ```yaml
 type: custom:holm-mymenu-card
@@ -174,7 +194,9 @@ type: custom:holm-mymenu-card
 |---|---|---|---|
 | `title` | text | `Menus` | Card title |
 | `view` | `full`, `today`, `week`, `stats` | `full` | **Full** (management), **Today's menu** or **Week** (view only), **Statistics** |
-| `tab` | `week`, `recipes`, `ingredients`, `shopping`, `stats` | `week` | Tab shown on opening (full view) |
+| `tab` | `week`, `recipes`, `ingredients`, `shopping`, `reminders`, `stats` | `week` | Tab shown on opening (full view) |
+| `tabs` | list of `week`, `recipes`, `ingredients`, `shopping`, `reminders`, `stats` | all | Tabs shown in the full view (see [Choose the tabs](#choose-the-tabs)) |
+| `admin_tabs` | same list | none | Tabs visible to administrators only |
 | `today_slots` | `[midi]`, `[soir]`, `[midi, soir]` | both | Meals shown (`midi` = lunch, `soir` = dinner), in every view |
 | `week_start` | `monday`, `today` | `monday` | Planner from Monday to Sunday, or starting today (7 days); the card's button switches between them |
 | `list_height` | number (px), `0` = no limit | `620` | Height of the recipe and ingredient lists on a computer (on mobile, the page scrolls); more items load as you scroll |
@@ -186,7 +208,7 @@ All these options can also be set in the visual editor.
 
 ### Full view
 
-Tabs: **Week**, **Recipes**, **Ingredients**, **Shopping**, **Reminders** and **Stats**.
+Tabs: **Week**, **Recipes**, **Ingredients**, **Shopping**, **Reminders** and **Stats** (you can hide some: see [Choose the tabs](#choose-the-tabs)).
 
 ![Recipes](docs/images/recettes.jpg)
 
@@ -202,6 +224,28 @@ Tap a meal to fill it. The search field offers at the same time:
 In a meal's window, recipes, ingredients and notes are kept apart. A tap opens the details, and the ← arrow takes you back to the meal.
 
 **Suggest** proposes a recipe for each empty meal of the period shown (from today on), picked among your recipes according to the filters (category, time, rating, favourites) and the ingredients to avoid. Change a proposal with 🎲, remove it with ✕, then **Plan**: only empty meals are filled.
+
+### Choose the tabs
+
+The card editor has two columns of checkboxes (screenshot in French):
+
+![Choose the tabs](docs/images/onglets.png)
+
+| Element | Purpose |
+|---|---|
+| **Tabs shown** (`tabs`) | Untick a tab to remove it from the card, for everyone. All ticked (default) = the six tabs. |
+| **Tabs for administrators only** (`admin_tabs`) | A tab ticked here only shows for Home Assistant **administrator** users; other family members don't see it. |
+| **Week / To cook** | The first tab: *Week*, or *To cook* when the planner is turned off. |
+
+```yaml
+type: custom:holm-mymenu-card
+admin_tabs: [reminders, stats]       # Reminders and Stats: administrators only
+# tabs: [week, recipes, shopping]    # show only these tabs
+```
+
+- If **only one tab** is left, the tab bar disappears.
+- If the **opening tab** (`tab`) is hidden, the card opens on the first visible tab.
+- This is about **display** only: a non-admin user keeps their rights in Home Assistant (services, automations).
 
 ### Meals to cook
 
@@ -482,14 +526,17 @@ The state sent by `holm_mymenu/subscribe` also contains `queue` (meals to cook),
 Check in *Settings → Dashboards → ⋮ → Resources* that `/holm_mymenu_static/holm-mymenu-card.js` is listed (the integration adds it at startup; in YAML mode, add it yourself as a *module*). Then reload with **Ctrl + Shift + R**. In the mobile app: Settings → Companion app → Debugging → **Reset frontend cache**.
 
 **My `card_mod:` styles are not applied.**
-Since 1.6.1, card-mod and UIX find the card's configuration. Style `ha-card`, for example:
+Update to 1.6.2 or later: before, the card redrew its frame and wiped the style. Style `ha-card` (with `card_mod:` or `uix:`), for example:
 ```yaml
 type: custom:holm-mymenu-card
 card_mod:
   style: |
     ha-card { background: transparent; }
 ```
-After updating, reload (Ctrl + Shift + R).
+After updating, reload (Ctrl + Shift + R). To hide tabs from some users, no style is needed: use [`admin_tabs`](#choose-the-tabs).
+
+**I can't add the card (no Edit button, or I'm asked to "take control").**
+The *Overview* dashboard of a fresh install is generated automatically. Create an empty dashboard (see [Add the card](#add-the-card)), or take control of the Overview.
 
 **The Open Food Facts search doesn't respond.**
 Open Food Facts is a free service, sometimes overloaded. Try again a bit later. You can also add the ingredient without a product and link it later from its sheet.

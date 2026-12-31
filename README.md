@@ -58,7 +58,14 @@ HOLM My Menu est une intégration **Home Assistant** pensée comme un Mealie en 
 - 🧩 **Capteurs** pour vos automatisations : menu du midi, menu du soir et prochain repas.
 
 
-### 🆕 Nouveautés de la 1.6.1
+### 🆕 Nouveautés de la 1.6.2
+
+- 🎨 **card-mod et UIX s'appliquent vraiment** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)) : la carte redessinait entièrement son cadre à chaque mise à jour, ce qui effaçait le style ajouté avec `card_mod:` / `uix:`. Le cadre est maintenant conservé et votre style tient.
+- 🗂️ **Choisir les onglets** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)) : affichez seulement les onglets utiles, et réservez-en certains aux administrateurs (par exemple Rappels et Statistiques). Voir [Choisir les onglets](#choisir-les-onglets).
+- 📦 **Installation par le Marketplace** de Home Assistant, et ajout de la carte sur une installation neuve : merci à [@rastafioul](https://github.com/rastafioul) ([#23](https://github.com/kaaribou/holm-mymenu/pull/23)).
+- Mise à jour : redémarrez Home Assistant, puis rafraîchissez le navigateur (Ctrl+F5) ; dans l'application mobile, réinitialisez le cache du frontend.
+
+### Nouveautés de la 1.6.1
 
 - 🎨 **card-mod et UIX fonctionnent sur la carte** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)) : les styles ajoutés avec `card_mod:` étaient ignorés, car ces outils ne trouvaient pas la configuration de la carte. Ils la trouvent maintenant.
 - Mise à jour : rafraîchissez le navigateur (Ctrl+F5) ; dans l'application mobile, réinitialisez le cache du frontend.
@@ -123,12 +130,16 @@ HOLM My Menu est une intégration **Home Assistant** pensée comme un Mealie en 
 
 ## Installation
 
-### Via HACS (recommandé)
+### Via le Marketplace (recommandé)
 
-1. HACS → menu **⋮** → **Dépôts personnalisés**.
-2. Dépôt : `https://github.com/kaaribou/holm-mymenu`. Type : **Intégration**. Cliquez sur **Ajouter**.
-3. Recherchez **HOLM My Menu** → **Télécharger**.
-4. **Redémarrez** Home Assistant.
+Depuis Home Assistant 2026, le **Marketplace** (intégré à Home Assistant) remplace HACS :
+
+1. <img src="docs/images/parametres.png" height="20" alt="Paramètres"> **Paramètres → Marketplace**.
+2. En haut, à côté de la recherche, touchez l'icône **Ajouter grâce à un lien** et indiquez le dépôt `https://github.com/kaaribou/holm-mymenu`.
+3. Ouvrez **HOLM My Menu** → **Télécharger**.
+4. **Redémarrez** Home Assistant, puis passez à la [Configuration](#configuration).
+
+> Avec une version plus ancienne qui utilise encore HACS : HACS → menu **⋮** → **Dépôts personnalisés** → dépôt `https://github.com/kaaribou/holm-mymenu`, type **Intégration** → **Ajouter**, puis **HOLM My Menu** → **Télécharger** et redémarrez.
 
 ### Manuelle
 
@@ -166,7 +177,16 @@ Tout est stocké localement dans Home Assistant (`.storage/holm_mymenu`), et les
 
 ## La carte `holm-mymenu-card`
 
-Ajoutez une carte et cherchez **HOLM – My Menu**, ou en YAML :
+### Ajouter la carte
+
+1. Il faut un **tableau de bord modifiable**. Sur une installation neuve, le tableau de bord *Aperçu* est généré automatiquement et n'accepte pas de carte : créez-en un d'abord.
+   - <img src="docs/images/parametres.png" height="20" alt="Paramètres"> **Paramètres** → <img src="docs/images/tableauDeBord.png" height="20" alt="Tableaux de bord"> **Tableaux de bord** → **Ajouter un tableau de bord** (en bas à droite) ;
+   - effacez la recherche s'il y en a une, choisissez **Nouveau tableau de bord vide**, remplissez les champs et validez.
+2. Ouvrez ce tableau de bord, touchez le crayon <img src="docs/images/crayon.png" height="20" alt="Modifier"> **Modifier** → **Ajouter une carte** (ou **Nouvelle section**) → onglet **Par carte**.
+3. Cherchez **HOLM** : **HOLM – My Menu** apparaît, touchez-la.
+4. Réglez-la (voir les options ci-dessous) et **Enregistrez**.
+
+En YAML :
 
 ```yaml
 type: custom:holm-mymenu-card
@@ -176,7 +196,9 @@ type: custom:holm-mymenu-card
 |---|---|---|---|
 | `title` | texte | `Menus` | Titre de la carte |
 | `view` | `full`, `today`, `week`, `stats` | `full` | **Complet** (gestion), **Menu du jour** ou **Semaine** (consultation), **Statistiques** |
-| `tab` | `week`, `recipes`, `ingredients`, `shopping`, `stats` | `week` | Onglet affiché à l'ouverture (vue complète) |
+| `tab` | `week`, `recipes`, `ingredients`, `shopping`, `reminders`, `stats` | `week` | Onglet affiché à l'ouverture (vue complète) |
+| `tabs` | liste parmi `week`, `recipes`, `ingredients`, `shopping`, `reminders`, `stats` | tous | Onglets affichés dans la vue complète (voir [Choisir les onglets](#choisir-les-onglets)) |
+| `admin_tabs` | même liste | aucun | Onglets visibles seulement par les administrateurs |
 | `today_slots` | `[midi]`, `[soir]`, `[midi, soir]` | les deux | Repas affichés, dans toutes les vues |
 | `week_start` | `monday`, `today` | `monday` | Planning du lundi au dimanche, ou à partir d'aujourd'hui (7 jours) ; le bouton de la carte permet de basculer |
 | `list_height` | nombre (px), `0` = sans limite | `620` | Hauteur des listes de recettes et d'ingrédients sur ordinateur (sur mobile, c'est la page qui défile) ; la suite se charge au fil du défilement |
@@ -188,7 +210,7 @@ Toutes ces options se règlent aussi dans l'éditeur visuel.
 
 ### Vue complète
 
-Cinq onglets : **Semaine**, **Recettes**, **Ingrédients**, **Courses** et **Stats**.
+Six onglets : **Semaine**, **Recettes**, **Ingrédients**, **Courses**, **Rappels** et **Stats** (vous pouvez en cacher : voir [Choisir les onglets](#choisir-les-onglets)).
 
 ![Recettes](docs/images/recettes.jpg)
 
@@ -204,6 +226,28 @@ Touchez un repas pour le remplir. Le champ de recherche propose en même temps :
 Dans la fenêtre d'un repas, les recettes, les ingrédients et les notes sont séparés. Un toucher ouvre le détail, et la flèche ← ramène au repas.
 
 **Suggérer** propose une recette pour chaque repas vide de la période affichée (à partir d'aujourd'hui), choisie parmi vos recettes selon les filtres (catégorie, temps, note, favoris) et les ingrédients à éviter. Changez une proposition avec 🎲, retirez-la avec ✕, puis **Planifier** : seuls les repas vides sont remplis.
+
+### Choisir les onglets
+
+Dans l'éditeur de la carte, deux colonnes de cases à cocher :
+
+![Choisir les onglets](docs/images/onglets.png)
+
+| Élément | Rôle |
+|---|---|
+| **Onglets affichés** (`tabs`) | Décochez un onglet pour le retirer de la carte, pour tout le monde. Tout coché (par défaut) = les six onglets. |
+| **Onglets réservés aux administrateurs** (`admin_tabs`) | Un onglet coché ici n'apparaît que pour les utilisateurs **administrateurs** de Home Assistant ; les autres membres de la famille ne le voient pas. |
+| **Semaine / À préparer** | Le premier onglet : *Semaine*, ou *À préparer* quand le planning est désactivé. |
+
+```yaml
+type: custom:holm-mymenu-card
+admin_tabs: [reminders, stats]       # Rappels et Statistiques : administrateurs seulement
+# tabs: [week, recipes, shopping]    # n'afficher que ces onglets
+```
+
+- S'il ne reste **qu'un onglet**, la barre d'onglets disparaît.
+- Si l'**onglet à l'ouverture** (`tab`) est caché, la carte s'ouvre sur le premier onglet visible.
+- Il s'agit d'un **affichage** : un utilisateur non administrateur garde ses droits dans Home Assistant (services, automatisations).
 
 ### Repas à préparer
 
@@ -484,14 +528,17 @@ L'état envoyé par `holm_mymenu/subscribe` contient aussi `queue` (repas à pr�
 Vérifiez dans *Paramètres → Tableaux de bord → ⋮ → Ressources* que `/holm_mymenu_static/holm-mymenu-card.js` est présent (l'intégration l'ajoute au démarrage ; en mode YAML, ajoutez-le vous-même en type *module*). Puis rechargez avec **Ctrl + Maj + R**. Dans l'application mobile : Paramètres → Application compagnon → Débogage → **Réinitialiser le cache du frontend**.
 
 **Mes styles `card_mod:` ne s'appliquent pas.**
-Depuis la 1.6.1, card-mod et UIX trouvent la configuration de la carte. Le style s'écrit sur `ha-card`, par exemple :
+Mettez à jour en 1.6.2 ou plus : avant, la carte redessinait son cadre et effaçait le style. Le style s'écrit sur `ha-card` (avec `card_mod:` ou `uix:`), par exemple :
 ```yaml
 type: custom:holm-mymenu-card
 card_mod:
   style: |
     ha-card { background: transparent; }
 ```
-Après la mise à jour, rafraîchissez (Ctrl + Maj + R).
+Après la mise à jour, rafraîchissez (Ctrl + Maj + R). Pour cacher des onglets à certains utilisateurs, inutile de passer par un style : utilisez [`admin_tabs`](#choisir-les-onglets).
+
+**Je ne peux pas ajouter la carte (pas de bouton Modifier, ou on me propose de « prendre le contrôle »).**
+Le tableau de bord *Aperçu* d'une installation neuve est généré automatiquement. Créez un tableau de bord vide (voir [Ajouter la carte](#ajouter-la-carte)), ou prenez le contrôle de l'Aperçu.
 
 **La recherche Open Food Facts ne répond pas.**
 Open Food Facts est un service gratuit, parfois saturé. Réessayez un peu plus tard. Vous pouvez aussi ajouter l'ingrédient sans produit et l'associer plus tard depuis sa fiche.

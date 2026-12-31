@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+- **card-mod / UIX enfin appliqués** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)) : la carte recréait son cadre `<ha-card>` à chaque rendu, ce qui effaçait le style posé par card-mod / UIX. Le cadre est maintenant créé une seule fois ; seul son contenu est mis à jour.
+- **Choisir les onglets** ([#22](https://github.com/kaaribou/holm-mymenu/issues/22)) : nouvelles options `tabs` (« Onglets affichés ») et `admin_tabs` (« Onglets réservés aux administrateurs »), réglables par cases à cocher dans l'éditeur. Avec un seul onglet visible, la barre d'onglets disparaît. Si l'onglet à l'ouverture est caché, la carte s'ouvre sur le premier onglet visible.
+- README : installation par le **Marketplace** de Home Assistant et ajout de la carte sur une installation neuve (tableau de bord à créer d'abord), d'après la proposition de [@rastafioul](https://github.com/rastafioul) ([#23](https://github.com/kaaribou/holm-mymenu/pull/23)).
+- Traductions dans les 8 langues. Redémarrage de Home Assistant conseillé (numéro de version de la carte).
+
 ## 1.6.1
 - **card-mod / UIX** ([carburant-holm#20](https://github.com/kaaribou/carburant-holm/issues/20)) : la carte expose sa configuration en `_config` et `config` (en plus de `_c`). card-mod et UIX y cherchent `card_mod:` pour styler la carte ; ils ne la trouvaient pas et ignoraient les styles.
 - README : nouvelle entrée de dépannage.

@@ -499,6 +499,9 @@
     "Semaine (planning, consultation)": ["Week (planner, view only)", "Woche (Planung, nur Ansicht)", "Semana (planificación, consulta)", "Settimana (pianificazione, consultazione)", "Week (planning, alleen bekijken)", "Semana (planeamento, consulta)", "Tydzień (plan, podgląd)"],
     "Statistiques": ["Statistics", "Statistiken", "Estadísticas", "Statistiche", "Statistieken", "Estatísticas", "Statystyki"],
     "Menus de la semaine, recettes (Marmiton, Jow, Mealie), ingrédients (Open Food Facts) et liste de courses": ["Weekly menus, recipes (Marmiton, Jow, Mealie), ingredients (Open Food Facts) and shopping list", "Wochenmenüs, Rezepte (Marmiton, Jow, Mealie), Zutaten (Open Food Facts) und Einkaufsliste", "Menús semanales, recetas (Marmiton, Jow, Mealie), ingredientes (Open Food Facts) y lista de la compra", "Menu della settimana, ricette (Marmiton, Jow, Mealie), ingredienti (Open Food Facts) e lista della spesa", "Weekmenu's, recepten (Marmiton, Jow, Mealie), ingrediënten (Open Food Facts) en boodschappenlijst", "Menus da semana, receitas (Marmiton, Jow, Mealie), ingredientes (Open Food Facts) e lista de compras", "Menu tygodnia, przepisy (Marmiton, Jow, Mealie), składniki (Open Food Facts) i lista zakupów"],
+    "Onglets affichés": ["Tabs shown", "Angezeigte Tabs", "Pestañas mostradas", "Schede visualizzate", "Getoonde tabbladen", "Separadores apresentados", "Wyświetlane karty"],
+    "Onglets réservés aux administrateurs": ["Tabs for administrators only", "Tabs nur für Administratoren", "Pestañas solo para administradores", "Schede solo per amministratori", "Tabbladen alleen voor beheerders", "Separadores só para administradores", "Karty tylko dla administratorów"],
+    "Semaine / À préparer": ["Week / To cook", "Woche / Zuzubereiten", "Semana / Por preparar", "Settimana / Da preparare", "Week / Te bereiden", "Semana / A preparar", "Tydzień / Do przygotowania"],
     "Aucun envoi": ["Nothing sent yet", "Noch nichts gesendet", "Ningún envío", "Nessun invio", "Nog niets verzonden", "Nenhum envio", "Brak wysyłek"]
   };
   let LANG = "fr", NUMLOC = "fr-FR";
@@ -512,7 +515,7 @@
     if (o.selector && o.selector.select && o.name !== "language") o.selector = { ...o.selector, select: { ...o.selector.select, options: (o.selector.select.options || []).map((op) => (typeof op === "string" ? op : { ...op, label: _(op.label) })) } };
     if (o.name === "language" && o.selector && o.selector.select) o.selector = { ...o.selector, select: { ...o.selector.select, options: o.selector.select.options.map((op) => (op.value ? op : { ...op, label: _("Automatique (profil)") })) } };
     return o; });
-const VERSION = "1.6.1";
+const VERSION = "1.6.2";
 // Shared by the Telegram sharing dialog and the calendar export dialog.
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (_) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -644,18 +647,35 @@ class HolmMyMenuCard extends HTMLElement {
     else if (c.view === "week") body = this._weekRO();
     else if (c.view === "stats") body = this._statsView();
     else body = ({ week: this._weekView, recipes: this._recipesView, ingredients: this._ingView, shopping: this._shopView, reminders: this._remindersView, stats: this._statsView }[this._tab] || this._weekView).call(this);
-    const tabs = [this._noPlan() ? ["week", "mdi:pot-steam-outline", _("À préparer")] : ["week", "mdi:calendar-week", _("Semaine")], ["recipes", "mdi:book-open-page-variant", _("Recettes")], ["ingredients", "mdi:food-apple", _("Ingrédients")], ["shopping", "mdi:cart-outline", _("Courses")], ["reminders", "mdi:bell-outline", _("Rappels")], ["stats", "mdi:chart-box-outline", _("Stats")]];
+    const allTabs = [this._noPlan() ? ["week", "mdi:pot-steam-outline", _("À préparer")] : ["week", "mdi:calendar-week", _("Semaine")], ["recipes", "mdi:book-open-page-variant", _("Recettes")], ["ingredients", "mdi:food-apple", _("Ingrédients")], ["shopping", "mdi:cart-outline", _("Courses")], ["reminders", "mdi:bell-outline", _("Rappels")], ["stats", "mdi:chart-box-outline", _("Stats")]];
+    // onglets affichés (`tabs`) et onglets réservés aux administrateurs (`admin_tabs`)
+    const tabs = this._visTabs(allTabs);
+    if (!tabs.some(([k]) => k === this._tab)) this._tab = tabs[0][0];
     const nShop = s ? (s.shopping.items || []).filter((i) => !i.checked).length : 0;
-    const keepModal = this.shadowRoot.querySelector(".modal-root");
-    this.shadowRoot.innerHTML = `<style>${CSS}</style>
-      <ha-card class="${c.show_frame === false ? "noframe" : ""}">
+    // #22 : le cadre <ha-card> est créé une seule fois ; seul son contenu est remplacé.
+    // card-mod / UIX posent leur style sur ce cadre : le recréer à chaque rendu effaçait ce style.
+    const findCard = () => [...this.shadowRoot.children].find((n) => n.localName === "ha-card");
+    let card = findCard();
+    if (!card) {
+      const keepModal = this.shadowRoot.querySelector(".modal-root");
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card><div class="hm-in"></div></ha-card>`;
+      if (keepModal) this.shadowRoot.appendChild(keepModal);
+      card = findCard();
+    }
+    card.classList.toggle("noframe", c.show_frame === false);
+    card.querySelector(":scope > .hm-in").innerHTML = `
         <div class="hd"><div class="tt"><ha-icon icon="mdi:silverware-variant"></ha-icon>${esc(c.title === "Menus" ? _("Menus") : c.title)}</div>
-          ${c.view === "today" || c.view === "week" || c.view === "stats" ? "" : `<div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${this._tab === k ? "on" : ""}" data-tab="${k}"><ha-icon icon="${i}"></ha-icon><span>${l}</span>${k === "shopping" && nShop ? `<em>${nShop}</em>` : ""}</button>`).join("")}</div>`}
+          ${c.view === "today" || c.view === "week" || c.view === "stats" || tabs.length < 2 ? "" : `<div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${this._tab === k ? "on" : ""}" data-tab="${k}"><ha-icon icon="${i}"></ha-icon><span>${l}</span>${k === "shopping" && nShop ? `<em>${nShop}</em>` : ""}</button>`).join("")}</div>`}
         </div>
-        <div class="bd">${body}</div>
-      </ha-card>`;
-    if (keepModal) this.shadowRoot.appendChild(keepModal);
+        <div class="bd">${body}</div>`;
     this._bind();
+  }
+  _visTabs(all) {
+    const c = this._c, admin = !!(this._hass && this._hass.user && this._hass.user.is_admin);
+    const want = Array.isArray(c.tabs) && c.tabs.length ? c.tabs : null;
+    const adm = Array.isArray(c.admin_tabs) ? c.admin_tabs : [];
+    const out = all.filter(([k]) => (!want || want.includes(k)) && (admin || !adm.includes(k)));
+    return out.length ? out : [all[0]];
   }
   _moreHtml(more, total, word) {
     return more > 0 ? `<button class="more" data-act="more">${_("Afficher la suite · {n} sur {t}", { n: more, t: total })}</button>` : "";
@@ -2549,6 +2569,8 @@ textarea.f { resize:vertical; font-family:inherit; }
 .ml { display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:9px; font-size:13.5px; } .ml:hover { background:var(--sf); } .ml b { flex:1; font-weight:500; } .ml.done { opacity:.55; } .ml small { font-size:11.5px; }
 `;
 
+const TAB_KEYS = ["week", "recipes", "ingredients", "shopping", "reminders", "stats"];
+const TAB_OPTS = () => [{ value: "week", label: _("Semaine / À préparer") }, { value: "recipes", label: _("Recettes") }, { value: "ingredients", label: _("Ingrédients") }, { value: "shopping", label: _("Courses") }, { value: "reminders", label: _("Rappels") }, { value: "stats", label: _("Statistiques") }];
 class HolmMyMenuCardEditor extends HTMLElement {
   setConfig(c) { this._c = { ...c }; this._draw(); }
   set hass(h) { this._hass = h; if (this._f && langOf(h, this._c) !== this._lang) { this._f.remove(); this._f = null; } if (this._f) this._f.hass = h; else this._draw(); }
@@ -2557,11 +2579,14 @@ class HolmMyMenuCardEditor extends HTMLElement {
     this._lang = setLang(this._hass, this._c);
     if (!this._f) {
       this._f = document.createElement("ha-form");
-      this._f.computeLabel = (s) => ({ language: _("Langue"), title: _("Titre"), view: _("Affichage"), tab: _("Onglet à l'ouverture"), week_start: _("Début du planning"), show_frame: _("Afficher le cadre"), today_slots: _("Repas affichés (toutes les vues)"), list_height: _("Hauteur des listes en px (0 = sans limite)"), show_planning: _("Afficher le planning (sinon : repas à préparer seulement)") }[s.name] || s.name);
+      this._f.computeLabel = (s) => ({ language: _("Langue"), title: _("Titre"), view: _("Affichage"), tab: _("Onglet à l'ouverture"), week_start: _("Début du planning"), show_frame: _("Afficher le cadre"), today_slots: _("Repas affichés (toutes les vues)"), list_height: _("Hauteur des listes en px (0 = sans limite)"), tabs: _("Onglets affichés"), admin_tabs: _("Onglets réservés aux administrateurs"), show_planning: _("Afficher le planning (sinon : repas à préparer seulement)") }[s.name] || s.name);
       this._f.schema = [langField(), { name: "title", selector: { text: {} } },
         { type: "grid", name: "", schema: [
           { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "full", label: _("Complet (semaine, recettes, ingrédients, courses)") }, { value: "today", label: _("Menu du jour (compact, consultation)") }, { value: "week", label: _("Semaine (planning, consultation)") }, { value: "stats", label: _("Statistiques") }] } } },
           { name: "tab", selector: { select: { mode: "dropdown", options: [{ value: "week", label: _("Semaine") }, { value: "recipes", label: _("Recettes") }, { value: "ingredients", label: _("Ingrédients") }, { value: "shopping", label: _("Courses") }, { value: "reminders", label: _("Rappels") }, { value: "stats", label: _("Statistiques") }] } } }] },
+        { type: "grid", name: "", schema: [
+          { name: "tabs", selector: { select: { multiple: true, mode: "list", options: TAB_OPTS() } } },
+          { name: "admin_tabs", selector: { select: { multiple: true, mode: "list", options: TAB_OPTS() } } }] },
         { name: "week_start", selector: { select: { mode: "dropdown", options: [{ value: "monday", label: _("Lundi (semaine en cours)") }, { value: "today", label: _("Aujourd'hui (7 prochains jours)") }] } } },
         { name: "today_slots", selector: { select: { multiple: true, mode: "list", options: [{ value: "midi", label: _("Midi") }, { value: "soir", label: _("Soir") }] } } },
         { name: "list_height", selector: { number: { min: 0, max: 2000, step: 20, mode: "box", unit_of_measurement: "px" } } },
@@ -2572,6 +2597,10 @@ class HolmMyMenuCardEditor extends HTMLElement {
         if (v.show_frame !== false) delete v.show_frame;
         if (v.show_planning !== false) delete v.show_planning;
         if (v.week_start !== "today") delete v.week_start;
+        if (Array.isArray(v.tabs) && (!v.tabs.length || TAB_KEYS.every((k) => v.tabs.includes(k)))) delete v.tabs;
+        else if (Array.isArray(v.tabs)) v.tabs = TAB_KEYS.filter((k) => v.tabs.includes(k));
+        if (Array.isArray(v.admin_tabs) && !v.admin_tabs.length) delete v.admin_tabs;
+        else if (Array.isArray(v.admin_tabs)) v.admin_tabs = TAB_KEYS.filter((k) => v.admin_tabs.includes(k));
         if (Array.isArray(v.today_slots) && (!v.today_slots.length || v.today_slots.length === 2)) delete v.today_slots;
         if (v.list_height === 620 || v.list_height === undefined || v.list_height === null) delete v.list_height;
         this._c = v;
@@ -2580,7 +2609,7 @@ class HolmMyMenuCardEditor extends HTMLElement {
       this.appendChild(this._f);
     }
     this._f.hass = this._hass;
-    this._f.data = { view: "full", tab: "week", week_start: "monday", show_frame: true, show_planning: true, today_slots: ["midi", "soir"], list_height: 620, ...this._c };
+    this._f.data = { view: "full", tab: "week", week_start: "monday", show_frame: true, show_planning: true, today_slots: ["midi", "soir"], list_height: 620, tabs: [...TAB_KEYS], admin_tabs: [], ...this._c };
   }
 }
 
